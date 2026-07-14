@@ -22,7 +22,7 @@ function jobFixture(overrides: Partial<Job> & Pick<Job, "id">): Job {
     id: overrides.id,
     status: "completed",
     prompt: "Test prompt",
-    model: "gpt-5.5",
+    model: "gpt-5.6-sol",
     reasoningEffort: "low",
     sandbox: "workspace-write",
     cwd: "/tmp/project",

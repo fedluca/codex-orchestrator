@@ -10,6 +10,10 @@ import { updateJobTurn } from "./watcher.ts";
 const originalJobsDir = config.jobsDir;
 const originalJobsIndexFile = config.jobsIndexFile;
 
+function recentIso(offsetMs = 0): string {
+  return new Date(Date.now() + offsetMs).toISOString();
+}
+
 function setTempJobsDir(): string {
   const root = mkdtempSync(join(tmpdir(), "codex-agent-jobs-json-"));
   config.jobsDir = join(root, ".codex-agent", "jobs");
@@ -23,12 +27,12 @@ function jobFixture(overrides: Partial<Job> & Pick<Job, "id">): Job {
     id: overrides.id,
     status: "running",
     prompt: "Test prompt",
-    model: "gpt-5.5",
+    model: "gpt-5.6-sol",
     reasoningEffort: "low",
     sandbox: "workspace-write",
     cwd: "/tmp/project",
-    createdAt: "2026-05-28T12:00:00.000Z",
-    startedAt: "2026-05-28T12:00:01.000Z",
+    createdAt: recentIso(-2_000),
+    startedAt: recentIso(-1_000),
     turnState: "working",
     ...overrides,
   };
@@ -123,8 +127,8 @@ describe("job JSON contract", () => {
       saveJob(
         jobFixture({
           id: `job-${index}`,
-          createdAt: `2026-05-28T12:00:0${index}.000Z`,
-          startedAt: `2026-05-28T12:00:1${index}.000Z`,
+          createdAt: recentIso(index * 2_000),
+          startedAt: recentIso(index * 2_000 + 1_000),
         }),
       );
     }

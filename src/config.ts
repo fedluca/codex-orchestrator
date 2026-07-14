@@ -1,12 +1,19 @@
 // Configuration for codex-agent
 
 export const config = {
+  // Exact Codex CLI release qualified with this orchestrator.
+  codexCliVersion: "0.144.3",
+
   // Default model
-  model: "gpt-5.5",
+  model: "gpt-5.6-sol",
 
   // Reasoning effort levels
   reasoningEfforts: ["low", "medium", "high", "xhigh"] as const,
-  defaultReasoningEffort: "xhigh" as const,
+  defaultReasoningEffort: "high" as const,
+
+  // Codex service tiers exposed by the CLI. Fast maps to Priority processing.
+  serviceTiers: ["fast", "flex"] as const,
+  defaultServiceTier: "fast" as const,
 
   // Sandbox modes
   sandboxModes: ["read-only", "workspace-write", "danger-full-access"] as const,
@@ -29,3 +36,4 @@ export const config = {
 
 export type ReasoningEffort = typeof config.reasoningEfforts[number];
 export type SandboxMode = typeof config.sandboxModes[number];
+export type ServiceTier = typeof config.serviceTiers[number];

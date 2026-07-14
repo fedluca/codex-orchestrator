@@ -86,7 +86,9 @@ codex-agent/
 | `SandboxMode` | type | "read-only" \| "workspace-write" \| "danger-full-access" |
 
 **Key Values**:
-- `model`: "gpt-5.4"
+- `codexCliVersion`: "0.144.3"
+- `model`: "gpt-5.6-sol"
+- `defaultServiceTier`: "fast"
 - `jobsDir`: `~/.codex-agent/jobs`
 - `tmuxPrefix`: "codex-agent"
 - `defaultTimeout`: 60 minutes
@@ -195,6 +197,7 @@ codex-agent/
 |--------|-------------|
 | `-r, --reasoning` | low, medium, high, xhigh |
 | `-m, --model` | Model name |
+| `--service-tier` | fast, flex |
 | `-s, --sandbox` | read-only, workspace-write, danger-full-access |
 | `-f, --file` | Include files (glob, repeatable) |
 | `-d, --dir` | Working directory |

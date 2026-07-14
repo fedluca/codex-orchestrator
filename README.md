@@ -43,7 +43,7 @@ If you just want the `codex-agent` CLI without the Claude Code plugin:
 ```bash
 # Prerequisites
 brew install tmux              # macOS (or apt/pacman/dnf for Linux)
-npm install -g @openai/codex   # OpenAI Codex CLI
+npm install -g @openai/codex@0.144.3   # Exact qualified OpenAI Codex CLI
 codex --login                  # Authenticate with OpenAI
 
 # Install
@@ -69,7 +69,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/kingbootoshi/codex-orchestra
 |-----------|---------|---------|
 | [tmux](https://github.com/tmux/tmux) | Terminal multiplexer - agents run in tmux sessions | `brew install tmux` |
 | [Bun](https://bun.sh) | JavaScript runtime - runs the CLI | `curl -fsSL https://bun.sh/install \| bash` |
-| [Codex CLI](https://github.com/openai/codex) | OpenAI's coding agent - the thing being orchestrated | `npm install -g @openai/codex` |
+| [Codex CLI](https://github.com/openai/codex) | OpenAI's coding agent - exact qualified release | `npm install -g @openai/codex@0.144.3` |
 | OpenAI account | API access for Codex agents | `codex --login` |
 
 **Platform support:** macOS and Linux. Windows users should use WSL.
@@ -141,7 +141,8 @@ codex-agent send <jobId> "Focus on the authentication module instead"
 | Option | Description |
 |--------|-------------|
 | `-r, --reasoning <level>` | Reasoning effort: `low`, `medium`, `high`, `xhigh` |
-| `-m, --model <model>` | Model name (default: gpt-5.4) |
+| `-m, --model <model>` | Model name (default: gpt-5.6-sol) |
+| `--service-tier <tier>` | Codex service tier: `fast` or `flex` (default: `fast`) |
 | `-w, --wait` | Wait for completion and emit a ping when done |
 | `--notify-on-complete <cmd>` | Shell command to run when the job completes |
 | `-s, --sandbox <mode>` | `read-only`, `workspace-write`, `danger-full-access` |

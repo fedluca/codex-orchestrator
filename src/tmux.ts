@@ -12,6 +12,7 @@ export interface TmuxSession {
 
 const SESSION_COMPLETE_MARKER = "[codex-agent: Session complete";
 const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
+const SERVICE_TIERS = new Set(config.serviceTiers);
 
 function shellQuote(value: string): string {
   return `'${value.replace(/'/g, "'\\''")}'`;
@@ -25,14 +26,23 @@ function validateModelName(model: string): string {
   return model;
 }
 
+function validateServiceTier(serviceTier: string): string {
+  if (!SERVICE_TIERS.has(serviceTier as (typeof config.serviceTiers)[number])) {
+    throw new Error("Invalid Codex service tier");
+  }
+  return serviceTier;
+}
+
 export function buildCodexArgs(options: {
   model: string;
   reasoningEffort: string;
+  serviceTier?: string;
   sandbox: string;
   notifyHook: string;
   jobId: string;
 }): string {
   const model = validateModelName(options.model);
+  const serviceTier = validateServiceTier(options.serviceTier ?? config.defaultServiceTier);
   const notifyConfig = `notify=${JSON.stringify([
     "bun",
     "run",
@@ -43,6 +53,7 @@ export function buildCodexArgs(options: {
   return [
     `-c`, shellQuote(`model="${model}"`),
     `-c`, shellQuote(`model_reasoning_effort="${options.reasoningEffort}"`),
+    `-c`, shellQuote(`service_tier="${serviceTier}"`),
     `-c`, shellQuote("skip_update_check=true"),
     `-c`, shellQuote(notifyConfig),
     `--sandbox`, shellQuote(options.sandbox),
@@ -116,6 +127,7 @@ export function createSession(options: {
   prompt: string;
   model: string;
   reasoningEffort: string;
+  serviceTier?: string;
   sandbox: string;
   cwd: string;
 }): { sessionName: string; success: boolean; error?: string } {
@@ -135,6 +147,7 @@ export function createSession(options: {
     const codexArgs = buildCodexArgs({
       model: options.model,
       reasoningEffort: options.reasoningEffort,
+      serviceTier: options.serviceTier,
       sandbox: options.sandbox,
       notifyHook,
       jobId: options.jobId,

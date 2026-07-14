@@ -46,7 +46,7 @@ brew install tmux                  # macOS
 curl -fsSL https://bun.sh/install | bash
 
 # Install OpenAI Codex CLI
-npm install -g @openai/codex
+npm install -g @openai/codex@0.144.3
 
 # Authenticate with OpenAI (required)
 codex --login

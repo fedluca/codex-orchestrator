@@ -13,6 +13,8 @@ NC='\033[0m' # No Color
 
 INSTALL_DIR="${CODEX_ORCHESTRATOR_HOME:-$HOME/.codex-orchestrator}"
 REPO_URL="https://github.com/kingbootoshi/codex-orchestrator.git"
+EXPECTED_CODEX_CLI_VERSION="0.144.3"
+CODEX_CLI_PACKAGE="@openai/codex@${EXPECTED_CODEX_CLI_VERSION}"
 
 info() { echo -e "${BLUE}[info]${NC} $1"; }
 success() { echo -e "${GREEN}[ok]${NC} $1"; }
@@ -139,45 +141,52 @@ check_bun() {
 # -------------------------------------------------------------------
 # Check for OpenAI Codex CLI
 # -------------------------------------------------------------------
-check_codex() {
-  if command -v codex &>/dev/null; then
-    success "codex CLI: found"
+codex_cli_version() {
+  local output
+  output="$(codex --version 2>&1)" || return 1
+  if [[ "$output" =~ ([0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?) ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
     return 0
   fi
+  return 1
+}
 
-  warn "OpenAI Codex CLI not found."
-  echo ""
-  echo "The Codex CLI is the coding agent that codex-orchestrator controls."
-  echo ""
-  echo "Install it with npm:"
-  echo "  npm install -g @openai/codex"
-  echo ""
-  echo "Then authenticate with your OpenAI account:"
-  echo "  codex --login"
-  echo ""
-  echo "More info: https://github.com/openai/codex"
-  echo ""
-
-  read -p "Do you want to install it now with npm? [y/N] " -n 1 -r
-  echo
-  if [[ $REPLY =~ ^[Yy]$ ]]; then
-    if command -v npm &>/dev/null; then
-      npm install -g @openai/codex
-      if command -v codex &>/dev/null; then
-        success "codex CLI installed"
-        echo ""
-        warn "You still need to authenticate: codex --login"
-      else
-        error "Codex CLI installation failed."
-        exit 1
-      fi
-    else
-      error "npm not found. Install Node.js first: https://nodejs.org"
-      exit 1
+check_codex() {
+  if command -v codex &>/dev/null; then
+    local installed_version=""
+    installed_version="$(codex_cli_version || true)"
+    if [ "$installed_version" = "$EXPECTED_CODEX_CLI_VERSION" ]; then
+      success "codex CLI: ${installed_version} (exact pin verified)"
+      return 0
     fi
+    warn "Codex CLI version mismatch: found ${installed_version:-unparseable}, require ${EXPECTED_CODEX_CLI_VERSION}."
+    info "Upgrading Codex CLI to the qualified exact release..."
   else
-    warn "Skipping Codex CLI install. You'll need it before using codex-agent."
+    warn "OpenAI Codex CLI not found. Installing the qualified exact release..."
   fi
+
+  if ! command -v npm &>/dev/null; then
+    error "npm not found. Install Node.js first: https://nodejs.org"
+    exit 1
+  fi
+
+  npm install -g "$CODEX_CLI_PACKAGE"
+  hash -r
+
+  if ! command -v codex &>/dev/null; then
+    error "Codex CLI installation failed: codex is not on PATH."
+    exit 1
+  fi
+
+  local installed_version=""
+  installed_version="$(codex_cli_version || true)"
+  if [ "$installed_version" != "$EXPECTED_CODEX_CLI_VERSION" ]; then
+    error "Codex CLI verification failed: expected ${EXPECTED_CODEX_CLI_VERSION}, found ${installed_version:-unparseable}."
+    exit 1
+  fi
+
+  success "codex CLI installed and verified: ${installed_version}"
+  warn "Authenticate if needed: codex --login"
 }
 
 # -------------------------------------------------------------------
@@ -264,7 +273,7 @@ verify() {
 
   if ! command -v codex &>/dev/null; then
     warn "Reminder: Install the Codex CLI before using codex-agent:"
-    echo "  npm install -g @openai/codex"
+    echo "  npm install -g $CODEX_CLI_PACKAGE"
     echo "  codex --login"
   fi
 }
@@ -292,4 +301,6 @@ main() {
   verify
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

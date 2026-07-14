@@ -3,7 +3,7 @@
 // Codex Agent CLI - Delegate tasks to GPT Codex agents with tmux integration
 // Designed for Claude Code orchestration with bidirectional communication
 
-import { config, ReasoningEffort, SandboxMode } from "./config.ts";
+import { config, ReasoningEffort, SandboxMode, ServiceTier } from "./config.ts";
 import {
   startJob,
   loadJob,
@@ -46,8 +46,9 @@ Usage:
   codex-agent health                     Check tmux and codex availability
 
 Options:
-  -r, --reasoning <level>    Reasoning effort: low, medium, high, xhigh (default: low)
-  -m, --model <model>        Model name (default: gpt-5.5)
+  -r, --reasoning <level>    Reasoning effort: low, medium, high, xhigh (default: high)
+  -m, --model <model>        Model name (default: gpt-5.6-sol)
+  --service-tier <tier>      Service tier: fast, flex (default: fast)
   -s, --sandbox <mode>       Sandbox: read-only, workspace-write, danger-full-access
   -w, --wait                 Wait for completion before exiting
   --notify-on-complete <cmd>  Run command when job completes
@@ -88,6 +89,7 @@ Bidirectional Communication:
 interface Options {
   reasoning: ReasoningEffort;
   model: string;
+  serviceTier: ServiceTier;
   sandbox: SandboxMode;
   waitForCompletion: boolean;
   notifyOnComplete: string | null;
@@ -109,6 +111,7 @@ function parseArgs(args: string[]): {
   const options: Options = {
     reasoning: config.defaultReasoningEffort,
     model: config.model,
+    serviceTier: config.defaultServiceTier,
     sandbox: config.defaultSandbox,
     waitForCompletion: false,
     notifyOnComplete: null,
@@ -142,6 +145,15 @@ function parseArgs(args: string[]): {
       }
     } else if (arg === "-m" || arg === "--model") {
       options.model = args[++i];
+    } else if (arg === "--service-tier") {
+      const tier = args[++i] as ServiceTier;
+      if (config.serviceTiers.includes(tier)) {
+        options.serviceTier = tier;
+      } else {
+        console.error(`Invalid service tier: ${tier}`);
+        console.error(`Valid options: ${config.serviceTiers.join(", ")}`);
+        process.exit(1);
+      }
     } else if (arg === "-s" || arg === "--sandbox") {
       const mode = args[++i] as SandboxMode;
       if (config.sandboxModes.includes(mode)) {
@@ -601,11 +613,26 @@ async function main() {
         // Check codex
         const { execSync } = await import("child_process");
         try {
-          const version = execSync("codex --version", { encoding: "utf-8" }).trim();
-          console.log(`codex: ${version}`);
+          const versionOutput = execSync("codex --version", { encoding: "utf-8" }).trim();
+          const versionMatch = versionOutput.match(/\b(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?)\b/);
+          const actualVersion = versionMatch?.[1];
+          if (!actualVersion) {
+            console.error(`codex CLI version could not be parsed: ${versionOutput}`);
+            process.exit(1);
+          }
+          if (actualVersion !== config.codexCliVersion) {
+            console.error(
+              `codex CLI version mismatch: expected ${config.codexCliVersion}, found ${actualVersion}`,
+            );
+            console.error(
+              `Install with: npm install -g @openai/codex@${config.codexCliVersion}`,
+            );
+            process.exit(1);
+          }
+          console.log(`codex: ${versionOutput} (verified ${config.codexCliVersion})`);
         } catch {
           console.error("codex CLI not found");
-          console.error("Install with: npm install -g @openai/codex");
+          console.error(`Install with: npm install -g @openai/codex@${config.codexCliVersion}`);
           process.exit(1);
         }
 
@@ -638,6 +665,7 @@ async function main() {
           prompt: promptContext.prompt,
           promptContext: promptContext.accounting,
           model: options.model,
+          serviceTier: options.serviceTier,
           reasoningEffort: options.reasoning,
           sandbox: options.sandbox,
           parentSessionId: options.parentSessionId ?? undefined,
@@ -645,7 +673,7 @@ async function main() {
         });
 
         console.log(`Job started: ${job.id}`);
-        console.log(`Model: ${job.model} (${job.reasoningEffort})`);
+        console.log(`Model: ${job.model} (${job.reasoningEffort}, ${job.serviceTier ?? config.defaultServiceTier})`);
         console.log(`Working dir: ${job.cwd}`);
         console.log(`tmux session: ${job.tmuxSession}`);
         console.log("");
@@ -951,6 +979,7 @@ async function main() {
             prompt: promptContext.prompt,
             promptContext: promptContext.accounting,
             model: options.model,
+            serviceTier: options.serviceTier,
             reasoningEffort: options.reasoning,
             sandbox: options.sandbox,
             parentSessionId: options.parentSessionId ?? undefined,

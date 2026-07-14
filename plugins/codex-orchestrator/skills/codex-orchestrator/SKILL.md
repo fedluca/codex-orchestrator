@@ -96,14 +96,14 @@ Before codex-agent can run, three things must be installed:
 
 1. **tmux** - Terminal multiplexer (agents run in tmux sessions)
 2. **Bun** - JavaScript runtime (runs the CLI)
-3. **OpenAI Codex CLI** - The coding agent being orchestrated
+3. **OpenAI Codex CLI 0.144.3** - The exact qualified coding-agent release
 
 The user must also be **authenticated with OpenAI** (`codex --login`) so agents can make API calls.
 
 ### Quick Check
 
 ```bash
-codex-agent health    # checks tmux + codex are available
+codex-agent health    # checks tmux and exact Codex CLI 0.144.3 availability
 ```
 
 ### If Not Installed
@@ -238,8 +238,9 @@ The CLI ships with strong defaults so most commands need minimal flags:
 
 | Setting | Default | Why |
 |---------|---------|-----|
-| Model | `gpt-5.5` | Full capability model |
-| Reasoning | `low` | Efficient default; raise with `-r high` or `-r xhigh` for harder work |
+| Model | `gpt-5.6-sol` | Detail-oriented coding model |
+| Reasoning | `high` | Strong default for implementation and review work |
+| Service tier | `fast` | Priority processing for lower latency |
 | Sandbox | `workspace-write` | Agents can modify files by default |
 
 You almost never need to override these. The main flags you'll use are `--map` (include codebase context), `-s read-only` (for research tasks), and `-f` (include specific files).
@@ -435,6 +436,7 @@ codex-agent health                 # verify codex + tmux available
 | `--map` | | flag | Include docs/CODEBASE_MAP.md |
 | `--dir` | `-d` | path | Working directory |
 | `--model` | `-m` | string | Model override |
+| `--service-tier` | | fast, flex | Codex service-tier override |
 | `--json` | | flag | JSON output (`status`, `await-turn`, `jobs`) |
 | `--strip-ansi` | | flag | Clean output |
 | `--dry-run` | | flag | Preview prompt without executing |

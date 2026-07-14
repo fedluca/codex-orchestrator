@@ -4,6 +4,10 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import type { Job } from "./jobs.ts";
 
+function recentIso(offsetMs = 0): string {
+  return new Date(Date.now() + offsetMs).toISOString();
+}
+
 function makeHome(): string {
   const home = mkdtempSync(join(tmpdir(), "codex-agent-cli-contract-"));
   mkdirSync(join(home, ".codex-agent", "jobs"), { recursive: true });
@@ -19,12 +23,12 @@ function writeJob(home: string, overrides: Partial<Job> & Pick<Job, "id">): void
     id: overrides.id,
     status: "running",
     prompt: "Test prompt",
-    model: "gpt-5.5",
+    model: "gpt-5.6-sol",
     reasoningEffort: "low",
     sandbox: "workspace-write",
     cwd: "/tmp/project",
-    createdAt: "2026-05-28T12:00:00.000Z",
-    startedAt: "2026-05-28T12:00:01.000Z",
+    createdAt: recentIso(-2_000),
+    startedAt: recentIso(-1_000),
     turnState: "working",
     ...overrides,
   };

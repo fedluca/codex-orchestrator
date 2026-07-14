@@ -2,7 +2,7 @@
 
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, renameSync } from "fs";
 import { join, resolve, sep } from "path";
-import { config, ReasoningEffort, SandboxMode } from "./config.ts";
+import { config, ReasoningEffort, SandboxMode, ServiceTier } from "./config.ts";
 import { randomBytes } from "crypto";
 import { extractSessionId, findSessionFile, parseSessionFile, type ParsedSessionData } from "./session-parser.ts";
 import {
@@ -36,6 +36,7 @@ export interface Job {
   prompt: string;
   model: string;
   reasoningEffort: ReasoningEffort;
+  serviceTier?: ServiceTier;
   sandbox: SandboxMode;
   parentSessionId?: string;
   cwd: string;
@@ -717,6 +718,7 @@ export interface StartJobOptions {
   promptContext?: PromptContextAccounting;
   model?: string;
   reasoningEffort?: ReasoningEffort;
+  serviceTier?: ServiceTier;
   sandbox?: SandboxMode;
   parentSessionId?: string;
   cwd?: string;
@@ -735,6 +737,7 @@ export function startJob(options: StartJobOptions): Job {
     prompt: options.prompt,
     model: options.model || config.model,
     reasoningEffort: options.reasoningEffort || config.defaultReasoningEffort,
+    serviceTier: options.serviceTier || config.defaultServiceTier,
     sandbox: options.sandbox || config.defaultSandbox,
     parentSessionId: options.parentSessionId,
     cwd,
@@ -756,6 +759,7 @@ export function startJob(options: StartJobOptions): Job {
     prompt: options.prompt,
     model: job.model,
     reasoningEffort: job.reasoningEffort,
+    serviceTier: job.serviceTier || config.defaultServiceTier,
     sandbox: job.sandbox,
     cwd,
   });
